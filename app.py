@@ -11,6 +11,33 @@ from dotenv import load_dotenv
 
 # --- 1. 網頁基本設定 ---
 st.set_page_config(page_title="我的 AI 量化看盤室", layout="wide")
+# ==========================================
+# --- 新增：專屬通關密碼機制 ---
+# ==========================================
+def check_password():
+    """檢查並記住使用者的密碼狀態"""
+    # 如果已經輸入過正確密碼，就直接放行
+    if st.session_state.get('password_correct', False):
+        return True
+
+    # 如果還沒輸入，就顯示密碼輸入框
+    st.title("🔒 專屬看盤室")
+    st.info("這是一個私人看盤工具，請輸入密碼以繼續。")
+    password = st.text_input("請輸入通關密碼：", type="password")
+
+    # ⚠️ 這裡設定您的專屬密碼，例如我目前設定為 "8888"
+    if password == "8888":
+        st.session_state['password_correct'] = True
+        st.rerun() # 密碼正確後，自動重新整理顯示主畫面
+        return True
+    elif password != "":
+        st.error("密碼錯誤，請重新輸入！")
+        return False
+    return False
+
+# 如果密碼不對，就用 st.stop() 停止載入後面的主程式
+if not check_password():
+    st.stop()
 load_dotenv()
 
 # --- 初始化狀態管理 ---
