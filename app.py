@@ -55,27 +55,38 @@ def update_view_from_radio():
 @st.cache_data
 def get_stock_list(include_twse=True, include_otc=True, include_emg=False):
     stock_dict = {}
+    
+    # 💡 核心解法：偽裝成正常的 Google Chrome 瀏覽器
+    headers = {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        'Accept': 'application/json'
+    }
+    
     if include_twse:
         try:
-            res_twse = requests.get("https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL").json()
+            # 加上 headers 與 timeout 避免卡死
+            res_twse = requests.get("https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL", headers=headers, timeout=10).json()
             twse_dict = {item['Code'] + '.TW': item['Name'] for item in res_twse if len(item['Code']) == 4}
             stock_dict.update(twse_dict)
         except Exception:
             st.warning("⚠️ 上市清單抓取失敗。")
+            
     if include_otc:
         try:
-            res_tpex = requests.get("https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes").json()
+            res_tpex = requests.get("https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes", headers=headers, timeout=10).json()
             tpex_dict = {item['SecuritiesCompanyCode'] + '.TWO': item['CompanyName'] for item in res_tpex if len(item['SecuritiesCompanyCode']) == 4}
             stock_dict.update(tpex_dict)
         except Exception:
-            st.warning("⚠️ 上櫃清單抓取失敗。")
+            st.warning("⚠️ 上櫃清單抓取失敗 (可能是海外 IP 遭到櫃買中心阻擋)。")
+            
     if include_emg:
         try:
-            res_emg = requests.get("https://www.tpex.org.tw/openapi/v1/tpex_esb_latest_statistics").json()
+            res_emg = requests.get("https://www.tpex.org.tw/openapi/v1/tpex_esb_latest_statistics", headers=headers, timeout=10).json()
             emg_dict = {item['SecuritiesCompanyCode'] + '.TWO': item['CompanyName'] for item in res_emg if len(item.get('SecuritiesCompanyCode', '')) == 4}
             stock_dict.update(emg_dict)
         except Exception:
             st.warning("⚠️ 興櫃清單抓取失敗。")
+            
     return stock_dict
 
 @st.cache_data(ttl=86400)
